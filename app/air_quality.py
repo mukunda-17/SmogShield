@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from typing import Any
 
 import httpx
 
@@ -19,6 +20,8 @@ class AirDataError(RuntimeError):
 
 @dataclass
 class HourPoint:
+    """One forecast hour: pollution plus the meteorology that traps it."""
+
     time: str
     pm2_5: float | None
     us_aqi: float | None
@@ -28,6 +31,8 @@ class HourPoint:
 
 @dataclass
 class AirSnapshot:
+    """Current conditions and the hourly forecast for one (rounded) location."""
+
     latitude: float
     longitude: float
     timezone: str
@@ -39,7 +44,8 @@ class AirSnapshot:
     ozone: float | None
     hourly: list[HourPoint] = field(default_factory=list)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
+        """Current conditions without the bulky hourly series."""
         data = asdict(self)
         data.pop("hourly")
         return data
@@ -51,13 +57,21 @@ def _round_coord(value: float) -> float:
 
 
 class AirQualityClient:
-    def __init__(self, http: httpx.AsyncClient, cache: TTLCache | None = None):
+    """Fetches and caches Open-Meteo air quality, weather and geocoding."""
+
+    def __init__(self, http: httpx.AsyncClient, cache: TTLCache | None = None) -> None:
+        """Use a shared HTTP client and a bounded 15-minute cache."""
         self._http = http
         self._cache = cache or TTLCache(max_items=256, ttl_seconds=900)
 
     async def snapshot(self, latitude: float, longitude: float) -> AirSnapshot:
+        """Live snapshot for a location (rounded to ~1 km for privacy and cache hits).
+
+        Raises:
+            AirDataError: if the air-quality service is unreachable.
+        """
         lat, lon = _round_coord(latitude), _round_coord(longitude)
-        cached = self._cache.get(("snap", lat, lon))
+        cached: AirSnapshot | None = self._cache.get(("snap", lat, lon))
         if cached is not None:
             return cached
         try:
@@ -82,7 +96,7 @@ class AirQualityClient:
         self._cache.set(("snap", lat, lon), snap)
         return snap
 
-    async def _weather(self, lat: float, lon: float) -> dict:
+    async def _weather(self, lat: float, lon: float) -> dict[str, Any]:
         """Boundary-layer height + wind: the physics of winter smog traps. Optional."""
         try:
             resp = await self._http.get(
@@ -96,13 +110,19 @@ class AirQualityClient:
                 },
             )
             resp.raise_for_status()
-            return resp.json()
+            data: dict[str, Any] = resp.json()
         except (httpx.HTTPError, ValueError):
             return {}
+        return data
 
-    async def geocode(self, query: str) -> list[dict]:
+    async def geocode(self, query: str) -> list[dict[str, Any]]:
+        """Up to five matching places.
+
+        Raises:
+            AirDataError: if the geocoding service is unreachable.
+        """
         key = ("geo", query.lower())
-        cached = self._cache.get(key)
+        cached: list[dict[str, Any]] | None = self._cache.get(key)
         if cached is not None:
             return cached
         try:
@@ -127,10 +147,12 @@ class AirQualityClient:
 
 
 def _num(value: object) -> float | None:
+    """Coerce JSON numbers to float; anything else (null, strings) becomes None."""
     return float(value) if isinstance(value, (int, float)) else None
 
 
-def _parse(aq: dict, weather: dict, lat: float, lon: float) -> AirSnapshot:
+def _parse(aq: dict[str, Any], weather: dict[str, Any], lat: float, lon: float) -> AirSnapshot:
+    """Join air-quality and weather hourly series by timestamp, tolerating gaps."""
     current = aq.get("current") or {}
     hourly = aq.get("hourly") or {}
     times = hourly.get("time") or []

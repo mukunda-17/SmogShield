@@ -42,8 +42,14 @@ class ScriptedLLM:
 
 def build(llm=None, enabled=True, timeout=10, max_steps=6, upstream=None, runs=None):
     http = httpx.AsyncClient(transport=upstream or make_upstream())
-    return SmogAgent(AirQualityClient(http), KillSwitch(enabled), runs or RunRegistry(),
-                     max_steps=max_steps, timeout_seconds=timeout, llm=llm)
+    return SmogAgent(
+        AirQualityClient(http),
+        KillSwitch(enabled=enabled),
+        runs or RunRegistry(),
+        max_steps=max_steps,
+        timeout_seconds=timeout,
+        llm=llm,
+    )
 
 
 def run(agent, profile=None, run_id=None):
@@ -57,10 +63,15 @@ def tools_called(result):
 def test_rule_policy_completes_full_plan():
     result = run(build())
     assert result["status"] == "completed"
-    assert tools_called(result) == ["get_air_quality", "assess_household_risk",
-                                    "find_clean_air_windows", "plan_actions"]
+    assert tools_called(result) == [
+        "get_air_quality",
+        "assess_household_risk",
+        "find_clean_air_windows",
+        "plan_actions",
+    ]
     assert result["air"]["us_aqi"] == 225
-    assert result["actions"] and result["narrative"]
+    assert result["actions"]
+    assert result["narrative"]
     assert result["impact"]["cigarettes_avoided_week"] > 0
 
 
@@ -73,7 +84,8 @@ def test_rule_policy_skips_forecast_when_air_is_good():
 def test_global_kill_switch_blocks_run():
     result = run(build(enabled=False))
     assert result["status"] == "disabled"
-    assert result["trace"] == [] and result["actions"] == []
+    assert result["trace"] == []
+    assert result["actions"] == []
 
 
 def test_emergency_guardrail_halts_before_any_tool():
@@ -130,8 +142,12 @@ def test_llm_failure_degrades_to_rules():
 
 
 def test_llm_must_ground_answer_in_plan_actions():
-    llm = ScriptedLLM(call("get_air_quality"), text("ungrounded answer"),
-                      call("plan_actions", focus=["indoor"]), text("Grounded answer"))
+    llm = ScriptedLLM(
+        call("get_air_quality"),
+        text("ungrounded answer"),
+        call("plan_actions", focus=["indoor"]),
+        text("Grounded answer"),
+    )
     result = run(build(llm=llm))
     assert result["status"] == "completed"
     assert result["narrative"] == "Grounded answer"

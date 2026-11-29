@@ -47,5 +47,7 @@ window.SMOG_I18N = {
     traceTitle: "एजेंट गतिविधि लॉग",
     footer: "वायु डेटा: Open-Meteo (Copernicus CAMS)। सामान्य मार्गदर्शन, चिकित्सा सलाह नहीं।",
     pickPlace: "पहले स्थान चुनें।",
+    resultsTitle: "आज की योजना",
+    chartHint: "हर घंटे का मान सुनने के लिए बाएँ और दाएँ तीर कुंजियों का उपयोग करें।",
   },
 };

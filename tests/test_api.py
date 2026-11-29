@@ -31,15 +31,26 @@ def body(**profile):
 
 def test_health_reports_mode(make_client):
     data = make_client().get("/api/health").json()
-    assert data["status"] == "ok" and data["agent_enabled"] is True and data["llm"] == "rule-based"
+    assert data["status"] == "ok"
+    assert data["agent_enabled"] is True
+    assert data["llm"] == "rule-based"
 
 
 def test_index_and_security_headers(make_client):
     res = make_client().get("/")
-    assert res.status_code == 200 and "SmogShield" in res.text
+    assert res.status_code == 200
+    assert "SmogShield" in res.text
     assert "default-src 'self'" in res.headers["content-security-policy"]
     assert res.headers["x-frame-options"] == "DENY"
     assert res.headers["x-content-type-options"] == "nosniff"
+    assert "object-src 'none'" in res.headers["content-security-policy"]
+    assert res.headers["cross-origin-resource-policy"] == "same-origin"
+    assert res.headers["strict-transport-security"].startswith("max-age=")
+    assert "camera=()" in res.headers["permissions-policy"]
+
+
+def test_api_responses_are_not_cached(make_client):
+    assert make_client().get("/api/health").headers["cache-control"] == "no-store"
 
 
 def test_geocode(make_client):
@@ -57,16 +68,21 @@ def test_agent_run_returns_plan(make_client):
     res = make_client().post("/api/agent/run", json=body())
     assert res.status_code == 200
     data = res.json()
-    assert data["status"] == "completed" and len(data["actions"]) >= 5 and data["myths"]
+    assert data["status"] == "completed"
+    assert len(data["actions"]) >= 5
+    assert data["myths"]
 
 
-@pytest.mark.parametrize("bad", [
-    {"latitude": 999},
-    {"commute": "rocket"},
-    {"members": ["alien"]},
-    {"notes": "x" * 400},
-    {"evil": "extra"},
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"latitude": 999},
+        {"commute": "rocket"},
+        {"members": ["alien"]},
+        {"notes": "x" * 400},
+        {"evil": "extra"},
+    ],
+)
 def test_agent_run_rejects_invalid_profiles(make_client, bad):
     assert make_client().post("/api/agent/run", json=body(**bad)).status_code == 422
 
@@ -92,7 +108,8 @@ def test_admin_kill_switch_requires_valid_token_and_halts_agent(make_client):
     url = "/api/admin/kill-switch"
     assert client.post(url, json={"enabled": False}, headers={"X-Admin-Token": "nope"}).status_code == 401
     assert client.post(url, json={"enabled": False}, headers={"X-Admin-Token": "s3cret"}).json() == {
-        "agent_enabled": False}
+        "agent_enabled": False
+    }
     assert client.post("/api/agent/run", json=body()).json()["status"] == "disabled"
     assert client.get("/api/health").json()["agent_enabled"] is False
 
@@ -104,6 +121,7 @@ def test_rate_limit(make_client):
 
 
 def test_oversized_body_rejected(make_client):
-    res = make_client().post("/api/agent/run", content=b"{" + b" " * 9000 + b"}",
-                             headers={"content-type": "application/json"})
+    res = make_client().post(
+        "/api/agent/run", content=b"{" + b" " * 9000 + b"}", headers={"content-type": "application/json"}
+    )
     assert res.status_code == 413

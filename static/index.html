@@ -50,7 +50,7 @@
       <section class="field-group">
         <h2 class="label" id="loc-label" data-i18n="location">Location</h2>
         <div class="search">
-          <input id="place-query" type="search" maxlength="80" autocomplete="address-level2" aria-labelledby="loc-label" placeholder="Search a city" data-i18n-placeholder="searchPh">
+          <input id="place-query" type="search" maxlength="80" autocomplete="address-level2" aria-labelledby="loc-label" aria-describedby="form-error" placeholder="Search a city" data-i18n-placeholder="searchPh">
           <button type="button" id="place-search" class="btn btn-quiet" data-i18n="find">Search</button>
         </div>
         <div id="place-results" class="options" role="radiogroup" aria-label="Matching places"></div>
@@ -122,7 +122,8 @@
     </form>
   </aside>
 
-  <section class="content" aria-live="polite" aria-busy="false" id="content">
+  <p id="announcer" class="sr-only" role="status" aria-live="polite"></p>
+  <section class="content" aria-busy="false" aria-labelledby="results-title" id="content">
     <div id="empty" class="empty glass">
       <h2 data-i18n="emptyTitle">Plan your day around the air</h2>
       <p class="sub" data-i18n="emptySub">SmogShield reads live pollution and weather for your area, works out who in your home is most at risk, and ranks the actions that cut exposure the most.</p>
@@ -140,6 +141,7 @@
     </div>
 
     <div id="results" hidden>
+      <h2 id="results-title" class="sr-only" tabindex="-1" data-i18n="resultsTitle">Today's plan</h2>
       <div id="emergency" class="alert alert-danger" role="alert" hidden></div>
       <p id="run-message" class="alert" role="status" hidden></p>
 
@@ -178,11 +180,12 @@
       <article class="glass card reveal" id="windows-card">
         <header class="card-head">
           <h3 data-i18n="windowsTitle">Next 24 hours</h3>
-          <span class="meta" id="chart-readout" aria-live="off"></span>
+          <span class="meta" id="chart-readout" aria-live="polite"></span>
         </header>
         <ul id="windows-list" class="windows"></ul>
         <div class="chart">
-          <div id="timeline" class="timeline" role="img"></div>
+          <div id="timeline" class="timeline" role="img" tabindex="0" aria-describedby="chart-hint"></div>
+          <p id="chart-hint" class="sr-only" data-i18n="chartHint">Use the left and right arrow keys to read each hour.</p>
           <div id="timeline-axis" class="axis" aria-hidden="true"></div>
         </div>
         <div class="legend" aria-hidden="true">

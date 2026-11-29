@@ -26,18 +26,21 @@ def test_non_emergency_ignored(text):
 
 
 def test_kill_switch_toggles_with_reason():
-    ks = KillSwitch(True)
-    ks.set(False, "maintenance")
-    assert not ks.enabled and ks.reason == "maintenance"
-    ks.set(True)
-    assert ks.enabled and ks.reason == ""
+    ks = KillSwitch(enabled=True)
+    ks.set(enabled=False, reason="maintenance")
+    assert not ks.enabled
+    assert ks.reason == "maintenance"
+    ks.set(enabled=True)
+    assert ks.enabled
+    assert ks.reason == ""
 
 
 def test_run_registry_is_bounded():
     reg = RunRegistry(max_runs=3)
     for i in range(5):
         reg.cancel(str(i))
-    assert not reg.is_cancelled("0") and reg.is_cancelled("4")
+    assert not reg.is_cancelled("0")
+    assert reg.is_cancelled("4")
     reg.clear("4")
     assert not reg.is_cancelled("4")
 
@@ -45,7 +48,8 @@ def test_run_registry_is_bounded():
 def test_rate_limiter_window():
     clock = FakeClock()
     rl = RateLimiter(limit=2, window_seconds=60, clock=clock)
-    assert rl.allow("a") and rl.allow("a")
+    assert rl.allow("a")
+    assert rl.allow("a")
     assert not rl.allow("a")
     assert rl.allow("b")
     clock.now = 61
@@ -65,7 +69,8 @@ def test_ttl_cache_expiry_and_eviction():
     cache.set("a", 1)
     cache.set("b", 2)
     cache.set("c", 3)
-    assert cache.get("a") is None and len(cache) == 2
+    assert cache.get("a") is None
+    assert len(cache) == 2
     clock.now = 11
     assert cache.get("b") is None
 

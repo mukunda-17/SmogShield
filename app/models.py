@@ -9,6 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Commute(StrEnum):
+    """Main way the household gets around."""
+
     car = "car"
     motorbike = "motorbike"
     bus = "bus"
@@ -19,6 +21,8 @@ class Commute(StrEnum):
 
 
 class Member(StrEnum):
+    """Household member types, used to judge sensitivity to smog."""
+
     child = "child"
     elderly = "elderly"
     respiratory = "respiratory"  # asthma / COPD
@@ -29,6 +33,8 @@ class Member(StrEnum):
 
 
 class Language(StrEnum):
+    """Languages the agent can answer in."""
+
     en = "en"
     hi = "hi"
     bn = "bn"
@@ -59,15 +65,19 @@ class Profile(BaseModel):
     @field_validator("place_name", "notes")
     @classmethod
     def _strip_control_chars(cls, value: str) -> str:
+        """Drop control characters so they cannot reach prompts or logs."""
         return "".join(ch for ch in value if ch.isprintable()).strip()
 
     @field_validator("members")
     @classmethod
     def _dedupe(cls, value: list[Member]) -> list[Member]:
+        """Remove duplicates, defaulting to one healthy adult."""
         return list(dict.fromkeys(value)) or [Member.healthy_adult]
 
 
 class AgentRunRequest(BaseModel):
+    """Body of POST /api/agent/run; `run_id` lets the client STOP this run."""
+
     model_config = ConfigDict(extra="forbid")
 
     run_id: UUID
@@ -75,6 +85,8 @@ class AgentRunRequest(BaseModel):
 
 
 class KillSwitchRequest(BaseModel):
+    """Body of POST /api/admin/kill-switch."""
+
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool

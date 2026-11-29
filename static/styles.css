@@ -291,7 +291,8 @@ select.compact:hover { background: var(--accent-soft); }
 .timeline.drawn span { transform: scaleY(1); }
 .timeline span.best { background: var(--accent); }
 .timeline span.worst { background: var(--aqi-unhealthy); opacity: 0.75; }
-.timeline span:hover { background: var(--text-2); }
+.timeline span:hover, .timeline span.focus { background: var(--text-2); }
+.timeline:focus-visible { outline-offset: 6px; }
 .axis { position: relative; height: 18px; margin-top: 6px; font-size: 0.75rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .axis span { position: absolute; transform: translateX(-50%); }
 .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 0.78rem; color: var(--text-3); }

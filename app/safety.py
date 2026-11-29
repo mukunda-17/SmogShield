@@ -23,22 +23,26 @@ EMERGENCY_MESSAGE = (
 
 
 def detect_emergency(text: str) -> bool:
+    """Return True if free text mentions a possible medical emergency (English or Hindi)."""
     return bool(text) and EMERGENCY_PATTERN.search(text) is not None
 
 
 class KillSwitch:
     """Global agent on/off. Thread-safe; flipped by env at boot or an authenticated admin call."""
 
-    def __init__(self, enabled: bool = True):
+    def __init__(self, *, enabled: bool = True) -> None:
+        """Start enabled or disabled (from configuration)."""
         self._enabled = enabled
         self._lock = threading.Lock()
         self.reason = "" if enabled else "Disabled by configuration"
 
     @property
     def enabled(self) -> bool:
+        """Whether agents may run."""
         return self._enabled
 
-    def set(self, enabled: bool, reason: str = "") -> None:
+    def set(self, *, enabled: bool, reason: str = "") -> None:
+        """Flip the switch; `reason` is shown to users while disabled."""
         with self._lock:
             self._enabled = enabled
             self.reason = "" if enabled else (reason or "Disabled by operator")
@@ -47,21 +51,25 @@ class KillSwitch:
 class RunRegistry:
     """Tracks in-flight runs so a user can cancel (STOP) their own run. Bounded memory."""
 
-    def __init__(self, max_runs: int = 1000):
+    def __init__(self, max_runs: int = 1000) -> None:
+        """Remember at most `max_runs` cancellations."""
         self._cancelled: OrderedDict[str, float] = OrderedDict()
         self._max = max_runs
         self._lock = threading.Lock()
 
     def cancel(self, run_id: str) -> None:
+        """Mark a run as stopped by its user."""
         with self._lock:
             self._cancelled[run_id] = time.monotonic()
             while len(self._cancelled) > self._max:
                 self._cancelled.popitem(last=False)
 
     def is_cancelled(self, run_id: str) -> bool:
+        """Whether the user pressed STOP for this run."""
         return run_id in self._cancelled
 
     def clear(self, run_id: str) -> None:
+        """Forget a finished run."""
         with self._lock:
             self._cancelled.pop(run_id, None)
 
@@ -69,8 +77,14 @@ class RunRegistry:
 class RateLimiter:
     """Sliding-window limiter per client key with a bounded number of tracked clients."""
 
-    def __init__(self, limit: int, window_seconds: float = 60, max_clients: int = 10_000,
-                 clock: Callable[[], float] = time.monotonic):
+    def __init__(
+        self,
+        limit: int,
+        window_seconds: float = 60,
+        max_clients: int = 10_000,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        """Allow `limit` hits per `window_seconds` per key; `clock` is injectable for tests."""
         self._limit = limit
         self._window = window_seconds
         self._max_clients = max_clients
@@ -79,6 +93,7 @@ class RateLimiter:
         self._lock = threading.Lock()
 
     def allow(self, key: str) -> bool:
+        """Record a hit for `key` and return whether it is within the limit."""
         now = self._clock()
         with self._lock:
             hits = self._hits.get(key)

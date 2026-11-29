@@ -5,7 +5,7 @@
   const STORE_KEY = "smogshield.v1";
   const GUARDIAN_MS = 60 * 60 * 1000;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const state = { place: null, runId: null, guardianTimer: null, lastBand: null, actions: [], tick: null };
+  const state = { place: null, runId: null, guardianTimer: null, lastBand: null, actions: [], tick: null, hour: -1 };
 
   const STATUS_TEXT = {
     degraded: "The AI model was unavailable, so the built-in rules produced this plan.",
@@ -38,6 +38,13 @@
     }
     for (const c of [].concat(children)) if (c != null) node.append(c);
     return node;
+  }
+
+  /** Speak a short message to screen-reader users without reading the whole results panel. */
+  function announce(message) {
+    const node = $("#announcer");
+    node.textContent = "";
+    requestAnimationFrame(() => { node.textContent = message; });
   }
 
   // ---------- i18n
@@ -171,14 +178,25 @@
 
   async function runAgent({ silent = false } = {}) {
     $("#form-error").textContent = "";
-    if (!state.place) { $("#form-error").textContent = t("pickPlace", "Choose a location first."); $("#place-query").focus(); return; }
+    const query = $("#place-query");
+    query.removeAttribute("aria-invalid");
+    if (!state.place) {
+      $("#form-error").textContent = t("pickPlace", "Choose a location first.");
+      query.setAttribute("aria-invalid", "true");
+      query.focus();
+      return;
+    }
     const profile = readProfile();
     store.write({ profile });
     state.runId = crypto.randomUUID();
-    if (!silent) { setRunning(true); show("loading"); }
+    if (!silent) { setRunning(true); show("loading"); announce("Generating your plan."); }
     try {
       const data = await api("/api/agent/run", { method: "POST", body: JSON.stringify({ run_id: state.runId, profile }) });
       render(data);
+      if (!silent) {
+        announce(summarise(data));
+        $("#results-title").focus({ preventScroll: true });
+      }
       guardianCheck(data);
     } catch (e) {
       $("#form-error").textContent = e.message;
@@ -193,6 +211,16 @@
     if (!state.runId) return;
     $("#loading-text").textContent = "Stopping…";
     try { await api(`/api/agent/runs/${state.runId}/cancel`, { method: "POST" }); } catch { /* server deadline still applies */ }
+  }
+
+  /** One-sentence result summary for screen readers. */
+  function summarise(data) {
+    if (data.status === "emergency") return data.message;
+    const parts = [STATUS_TEXT[data.status] || "Plan ready."];
+    if (data.air && data.air.us_aqi != null) parts.push(`Air quality ${Math.round(data.air.us_aqi)}, ${data.air.band.label}.`);
+    if (data.risk) parts.push(`Household risk ${data.risk.level}.`);
+    if (data.actions && data.actions.length) parts.push(`${data.actions.length} recommended actions.`);
+    return parts.join(" ");
   }
 
   // ---------- rendering helpers
@@ -306,6 +334,7 @@
     list.replaceChildren(); tl.replaceChildren(); axis.replaceChildren();
     tl.classList.remove("drawn");
     $("#chart-readout").textContent = "";
+    state.hour = -1;
     if (!w) return;
     if (!w.timeline || !w.timeline.length) {
       list.append(el("li", { text: "Air is clean through the day, so there's no need to time-shift activities." }));
@@ -332,10 +361,17 @@
       bar.style.setProperty("--i", i);
       if (bestHours.has(i)) bar.classList.add("best");
       else if (worstIdx >= 0 && (i === worstIdx || i === worstIdx + 1)) bar.classList.add("worst");
-      bar.addEventListener("mouseenter", () => { $("#chart-readout").textContent = `${day(p.time)} ${hhmm(p.time)} · ${fmt(p.pm2_5)} µg/m³`; });
+      bar.addEventListener("mouseenter", () => readHour(w.timeline, i));
       tl.append(bar);
     });
-    tl.addEventListener("mouseleave", () => { $("#chart-readout").textContent = ""; });
+    tl.onmouseleave = () => { $("#chart-readout").textContent = ""; };
+    tl.onkeydown = (e) => {
+      const moves = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity };
+      if (!(e.key in moves)) return;
+      e.preventDefault();
+      const next = Math.min(w.timeline.length - 1, Math.max(0, (state.hour < 0 ? 0 : state.hour + moves[e.key])));
+      readHour(w.timeline, Number.isFinite(next) ? next : 0);
+    };
     w.timeline.forEach((p, i) => {
       if (i % 6 === 0) {
         const tick = el("span", { text: hhmm(p.time) });
@@ -344,6 +380,14 @@
       }
     });
     requestAnimationFrame(() => requestAnimationFrame(() => tl.classList.add("drawn")));
+  }
+
+  /** Show one hour's reading (mouse or keyboard) and highlight its bar. */
+  function readHour(timeline, i) {
+    const p = timeline[i];
+    state.hour = i;
+    $("#timeline").querySelectorAll("span").forEach((bar, j) => bar.classList.toggle("focus", j === i));
+    $("#chart-readout").textContent = `${day(p.time)} ${hhmm(p.time)} · ${fmt(p.pm2_5)} µg/m³`;
   }
 
   function impactRow(a) {

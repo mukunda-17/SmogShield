@@ -51,11 +51,14 @@ def test_client_errors_are_not_retried():
     assert len(calls) == 1
 
 
-@pytest.mark.parametrize("response", [
-    httpx.Response(500, json={"error": "boom"}),
-    httpx.Response(200, json={"candidates": []}),
-    httpx.Response(200, content=b"not json"),
-])
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(500, json={"error": "boom"}),
+        httpx.Response(200, json={"candidates": []}),
+        httpx.Response(200, content=b"not json"),
+    ],
+)
 def test_failures_raise_llm_error_without_leaking_key(response):
     with pytest.raises(LLMError) as exc:
         asyncio.run(client_with(lambda r: response).generate("sys", [], []))

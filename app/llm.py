@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 import httpx
+
+JSON = dict[str, Any]
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 MAX_ATTEMPTS = 2
@@ -17,33 +20,47 @@ class LLMError(RuntimeError):
 
 
 class GeminiClient:
-    def __init__(self, http: httpx.AsyncClient, api_key: str, model: str):
+    """Minimal async client for Gemini `generateContent` with function declarations."""
+
+    def __init__(self, http: httpx.AsyncClient, api_key: str, model: str) -> None:
+        """Use a shared HTTP client; the key is only ever sent as a header."""
         self._http = http
         self._api_key = api_key
         self._model = model
 
-    async def generate(self, system: str, contents: list[dict], tools: list[dict]) -> dict:
-        """Returns the first candidate's `content` ({role, parts})."""
+    async def generate(self, system: str, contents: list[JSON], tools: list[JSON]) -> JSON:
+        """Return the first candidate's `content` ({role, parts}).
+
+        Raises:
+            LLMError: on any HTTP, timeout or parsing failure (the message never contains the key).
+        """
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": contents,
             "tools": [{"functionDeclarations": tools}],
-            "generationConfig": {"temperature": 0.3, "maxOutputTokens": 2048,
-                                 "thinkingConfig": {"thinkingLevel": "low"}},
+            "generationConfig": {
+                "temperature": 0.3,
+                "maxOutputTokens": 2048,
+                "thinkingConfig": {"thinkingLevel": "low"},
+            },
             "safetySettings": [
                 {"category": c, "threshold": "BLOCK_MEDIUM_AND_ABOVE"}
-                for c in ("HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH",
-                          "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT")
+                for c in (
+                    "HARM_CATEGORY_HARASSMENT",
+                    "HARM_CATEGORY_HATE_SPEECH",
+                    "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                    "HARM_CATEGORY_DANGEROUS_CONTENT",
+                )
             ],
         }
         data = await self._post_with_retry(body)
         candidates = data.get("candidates") or []
-        content = candidates[0].get("content") if candidates else None
+        content: JSON | None = candidates[0].get("content") if candidates else None
         if not content or not content.get("parts"):
             raise LLMError("Gemini returned no content")
         return content
 
-    async def _post_with_retry(self, body: dict) -> dict:
+    async def _post_with_retry(self, body: JSON) -> JSON:
         """One quick retry for transient overload (429/5xx, timeouts); anything else fails fast."""
         for attempt in range(MAX_ATTEMPTS):
             try:
@@ -54,7 +71,8 @@ class GeminiClient:
                     headers={"x-goog-api-key": self._api_key},
                 )
                 resp.raise_for_status()
-                return resp.json()
+                data: JSON = resp.json()
+                return data
             except httpx.HTTPStatusError as exc:
                 code = exc.response.status_code
                 if code in RETRY_STATUS and attempt + 1 < MAX_ATTEMPTS:

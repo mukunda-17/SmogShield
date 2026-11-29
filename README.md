@@ -121,11 +121,12 @@ never uses `innerHTML` with data. Coordinates are rounded to about 1 km before c
 
 ```bash
 pip install -r requirements-dev.txt
-ruff check .
-pytest --cov
+ruff check . && ruff format --check .   # lint (incl. docstrings, type hints, complexity <= 10)
+mypy                                     # static types for every function in app/
+pytest --cov                             # tests + coverage
 ```
 
-66 tests, **~97% coverage**, all offline (upstream APIs and the LLM are mocked with `httpx.MockTransport` and
+86 tests, **100% line coverage**, all offline (upstream APIs and the LLM are mocked with `httpx.MockTransport` and
 scripted fakes). They cover:
 
 - **Science:** AQI bands, cigarette maths, smog-trap index, non-overlapping clean windows, risk escalation for sensitive members
@@ -133,14 +134,17 @@ scripted fakes). They cover:
 - **Agent:** every kill switch (global, STOP *during* a slow LLM call, deadline, step budget, loop guard, blocked
   tool, emergency), LLM degradation, grounding guardrail, upstream outage, language routing
 - **API:** validation (422s), security headers, admin-token auth, rate limiting (429), body cap (413)
-- **LLM client:** key sent in a header and never in the URL, errors never leak the key
+- **LLM client:** key sent in a header and never in the URL, errors never leak the key, transient failures retried once
+- **Failure paths:** weather or geocoding outages, timeouts with a dead upstream, kill switch flipped mid-run, cache recency, `.env` parsing
 
-CI (GitHub Actions) runs lint and tests with a coverage gate of 85% on every push.
+CI (GitHub Actions) runs ruff (lint + format), mypy and the tests with a **100% coverage gate** on every push.
 
 ## 7. Accessibility and inclusivity
 
-- Semantic HTML, a skip link, labelled controls, `aria-live` progress, `role="alert"` for emergencies
-- Colour is never the only signal (AQI band is always written out); the chart has a text summary and a text list
+- Semantic HTML with an unbroken heading order, a skip link and labelled controls; `role="alert"` for emergencies
+- A dedicated screen-reader announcer speaks a one-line result summary, and focus moves to the results when a plan is ready
+- The hourly chart is keyboard-operable (arrow keys, Home/End) with a spoken readout, plus a text summary and list
+- Colour is never the only signal (AQI band is always written out); invalid fields are flagged with `aria-invalid`
 - **High-contrast** and **larger-text** toggles; respects `prefers-color-scheme` and `prefers-reduced-motion`
 - 44 px touch targets; mobile-first responsive layout; print stylesheet
 - Interface in **English and Hindi**; agent answers in **8 languages** (English, Hindi, Bengali, Tamil, Marathi, Urdu,

@@ -19,13 +19,15 @@ def _load_dotenv(path: Path) -> None:
         os.environ.setdefault(key.strip().upper(), value.strip().strip("'\""))
 
 
-def _bool(value: str | None, default: bool) -> bool:
+def _bool(value: str | None, *, default: bool) -> bool:
+    """Parse a truthy env value."""
     if value is None or value == "":
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _int(value: str | None, default: int, low: int, high: int) -> int:
+    """Parse an int env value and clamp it to [low, high]."""
     try:
         parsed = int(value) if value else default
     except ValueError:
@@ -35,6 +37,8 @@ def _int(value: str | None, default: int, low: int, high: int) -> int:
 
 @dataclass(frozen=True)
 class Settings:
+    """Immutable runtime configuration."""
+
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
     agent_enabled: bool = True
@@ -45,17 +49,19 @@ class Settings:
 
     @property
     def llm_available(self) -> bool:
+        """Whether a Gemini key is configured."""
         return bool(self.gemini_api_key)
 
     @classmethod
     def from_env(cls, env_file: Path | None = Path(".env")) -> Settings:
+        """Read settings from the environment, after loading `env_file` if present."""
         if env_file is not None:
             _load_dotenv(env_file)
         env = os.environ
         return cls(
             gemini_api_key=env.get("GEMINI_API_KEY") or env.get("GEMINI_KEY", ""),
             gemini_model=env.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-            agent_enabled=_bool(env.get("AGENT_ENABLED"), True),
+            agent_enabled=_bool(env.get("AGENT_ENABLED"), default=True),
             agent_max_steps=_int(env.get("AGENT_MAX_STEPS"), 6, 1, 12),
             agent_timeout_seconds=_int(env.get("AGENT_TIMEOUT_SECONDS"), 30, 5, 60),
             admin_token=env.get("ADMIN_TOKEN", ""),

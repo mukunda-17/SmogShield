@@ -18,8 +18,38 @@ line-length = 120
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
-ignore = ["S101"]  # asserts are fine in tests
+select = [
+  "E", "W", "F", "I", "B", "UP", "S", "SIM",  # correctness, style, security
+  "C90", "N", "D", "ANN", "PL", "RUF", "RET", "ARG", "PT", "PIE", "PERF", "FAST", "ASYNC", "T20",
+]
+ignore = [
+  "S101",     # asserts are fine in tests
+  "D203", "D213",
+  "RUF001", "RUF003",  # intentional typographic characters (micro, times, en dash) in user-facing text
+  "PLR2004",  # thresholds are named in app code; tests use literal expectations
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 7
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S", "B"]
+"tests/*" = ["S", "B", "D", "ANN", "PLR", "ARG"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app"]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_return_any = true
+strict_equality = true
+plugins = ["pydantic.mypy"]
