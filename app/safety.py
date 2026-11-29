@@ -16,9 +16,9 @@ EMERGENCY_PATTERN = re.compile(
 )
 
 EMERGENCY_MESSAGE = (
-    "This sounds like a medical emergency. Stop reading and call your local emergency number now "
+    "This may be a medical emergency. Call your local emergency number now "
     "(India: 112 / ambulance 108, US: 911, EU/UK: 112/999). Move the person to clean indoor air, keep them "
-    "upright, and use their prescribed reliever inhaler if they have one. SmogShield has paused planning."
+    "upright, and use their prescribed reliever inhaler if they have one. Planning has been paused."
 )
 
 

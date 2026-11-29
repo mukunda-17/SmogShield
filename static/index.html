@@ -3,183 +3,225 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SmogShield: an autonomous AI agent that builds a daily clean-air plan for your family during winter smog.">
+  <meta name="description" content="SmogShield plans your family's day around live air quality: when to go out, how to clean indoor air, and lower-emission ways to travel.">
   <meta name="color-scheme" content="light dark">
-  <title>SmogShield — Clean-air agent</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%230f766e'/%3E%3C/svg%3E">
+  <title>SmogShield</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23176f63'/%3E%3Cpath d='M6 9h9a2 2 0 1 0-2-2M5 13h13a2.5 2.5 0 1 1-2.5 2.5M7 17h5' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="/static/styles.css">
   <script src="/static/i18n.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
+<div class="haze" aria-hidden="true"><span></span><span></span><span></span></div>
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
-<header class="topbar">
+
+<header class="nav glass">
   <div class="brand">
-    <svg aria-hidden="true" viewBox="0 0 32 32" width="28" height="28"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z" fill="currentColor"/></svg>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><rect width="24" height="24" rx="6" fill="currentColor"/><path d="M6 9h9a2 2 0 1 0-2-2M5 13h13a2.5 2.5 0 1 1-2.5 2.5M7 17h5" stroke="var(--on-accent)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
     <span>SmogShield</span>
   </div>
-  <div class="prefs">
-    <span id="agent-status" class="pill" role="status">…</span>
+  <div class="nav-tools">
+    <span id="agent-status" class="status" role="status"><i></i><span>Connecting</span></span>
     <label class="sr-only" for="ui-lang">Interface language</label>
-    <select id="ui-lang">
-      <option value="en">English</option>
-      <option value="hi">हिन्दी</option>
+    <select id="ui-lang" class="compact">
+      <option value="en">EN</option>
+      <option value="hi">हिं</option>
     </select>
-    <button type="button" id="contrast-toggle" class="ghost" aria-pressed="false" data-i18n="contrast">High contrast</button>
-    <button type="button" id="text-toggle" class="ghost" aria-pressed="false" data-i18n="bigText">Larger text</button>
+    <button type="button" id="contrast-toggle" class="icon-btn" aria-pressed="false" aria-label="High contrast" title="High contrast">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+    </button>
+    <button type="button" id="text-toggle" class="icon-btn" aria-pressed="false" aria-label="Larger text" title="Larger text">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 18 8 6l5 12M4.8 14h6.4M15 18l3-7 3 7M15.9 16h4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
   </div>
 </header>
 
-<main id="main">
-  <section class="hero">
-    <h1 data-i18n="title">Breathe smarter through the smog season</h1>
-    <p data-i18n="subtitle">An autonomous AI agent reads live air quality and weather for your street, then plans your family's day: when to go out, how to clean indoor air, and greener ways to travel. Each tip shows its impact in numbers.</p>
-  </section>
-
-  <form id="profile-form" class="card" novalidate>
-    <h2 data-i18n="yourContext">1. Your context</h2>
-
-    <fieldset>
-      <legend data-i18n="location">Location</legend>
-      <div class="row">
-        <label class="grow"><span data-i18n="city">City or area</span>
-          <input id="place-query" type="search" maxlength="80" autocomplete="address-level2" placeholder="e.g. Delhi, Lahore, Beijing">
-        </label>
-        <button type="button" id="place-search" data-i18n="find">Find</button>
-        <button type="button" id="geo-btn" class="ghost" data-i18n="useLocation">Use my location</button>
+<main id="main" class="layout">
+  <aside class="panel glass" aria-labelledby="form-title">
+    <form id="profile-form" novalidate>
+      <div class="panel-head">
+        <h1 id="form-title" data-i18n="formTitle">Your household</h1>
+        <p class="sub" data-i18n="formSub">The agent uses this to tailor today's plan.</p>
       </div>
-      <div id="place-results" class="chips" role="radiogroup" aria-label="Matching places"></div>
-      <p id="place-chosen" class="muted" aria-live="polite"></p>
-    </fieldset>
 
-    <fieldset>
-      <legend data-i18n="household">Who lives with you?</legend>
-      <div class="chips" id="members">
-        <label><input type="checkbox" name="members" value="child"> <span data-i18n="m_child">Children</span></label>
-        <label><input type="checkbox" name="members" value="elderly"> <span data-i18n="m_elderly">Elderly (65+)</span></label>
-        <label><input type="checkbox" name="members" value="respiratory"> <span data-i18n="m_respiratory">Asthma / COPD</span></label>
-        <label><input type="checkbox" name="members" value="heart"> <span data-i18n="m_heart">Heart condition</span></label>
-        <label><input type="checkbox" name="members" value="pregnant"> <span data-i18n="m_pregnant">Pregnant</span></label>
-        <label><input type="checkbox" name="members" value="outdoor_worker"> <span data-i18n="m_outdoor">Works outdoors</span></label>
-        <label><input type="checkbox" name="members" value="healthy_adult" checked> <span data-i18n="m_healthy">Healthy adults</span></label>
-      </div>
-    </fieldset>
+      <section class="field-group">
+        <h2 class="label" id="loc-label" data-i18n="location">Location</h2>
+        <div class="search">
+          <input id="place-query" type="search" maxlength="80" autocomplete="address-level2" aria-labelledby="loc-label" placeholder="Search a city" data-i18n-placeholder="searchPh">
+          <button type="button" id="place-search" class="btn btn-quiet" data-i18n="find">Search</button>
+        </div>
+        <div id="place-results" class="options" role="radiogroup" aria-label="Matching places"></div>
+        <div class="place-row">
+          <p id="place-chosen" class="place" aria-live="polite"></p>
+          <button type="button" id="geo-btn" class="link" data-i18n="useLocation">Use current location</button>
+        </div>
+      </section>
 
-    <fieldset>
-      <legend data-i18n="lifestyle">Lifestyle</legend>
-      <div class="grid">
-        <label><span data-i18n="commute">Main commute</span>
-          <select name="commute">
-            <option value="car" data-i18n="c_car">Car</option>
-            <option value="motorbike" data-i18n="c_motorbike">Motorbike / scooter</option>
-            <option value="bus" data-i18n="c_bus">Bus</option>
-            <option value="metro" data-i18n="c_metro">Metro / train</option>
-            <option value="cycle" data-i18n="c_cycle">Cycle</option>
-            <option value="walk" data-i18n="c_walk">Walk</option>
-            <option value="work_from_home" data-i18n="c_wfh">Work from home</option>
-          </select>
-        </label>
-        <label><span data-i18n="distance">One-way distance (km)</span>
-          <input name="commute_km" type="number" min="0" max="200" step="0.5" value="10" inputmode="decimal">
-        </label>
-        <label><span data-i18n="answerLang">Answer language</span>
+      <section class="field-group">
+        <h2 class="label" data-i18n="household">Who lives with you</h2>
+        <div class="options" id="members">
+          <label class="opt"><input type="checkbox" name="members" value="child"><span data-i18n="m_child">Children</span></label>
+          <label class="opt"><input type="checkbox" name="members" value="elderly"><span data-i18n="m_elderly">Older adults</span></label>
+          <label class="opt"><input type="checkbox" name="members" value="respiratory"><span data-i18n="m_respiratory">Asthma or COPD</span></label>
+          <label class="opt"><input type="checkbox" name="members" value="heart"><span data-i18n="m_heart">Heart condition</span></label>
+          <label class="opt"><input type="checkbox" name="members" value="pregnant"><span data-i18n="m_pregnant">Pregnancy</span></label>
+          <label class="opt"><input type="checkbox" name="members" value="outdoor_worker"><span data-i18n="m_outdoor">Works outdoors</span></label>
+          <label class="opt"><input type="checkbox" name="members" value="healthy_adult" checked><span data-i18n="m_healthy">Healthy adults</span></label>
+        </div>
+      </section>
+
+      <section class="field-group">
+        <h2 class="label" data-i18n="lifestyle">Daily routine</h2>
+        <div class="split">
+          <label class="field"><span data-i18n="commute">Commute</span>
+            <select name="commute">
+              <option value="car" data-i18n="c_car">Car</option>
+              <option value="motorbike" data-i18n="c_motorbike">Two-wheeler</option>
+              <option value="bus" data-i18n="c_bus">Bus</option>
+              <option value="metro" data-i18n="c_metro">Metro or train</option>
+              <option value="cycle" data-i18n="c_cycle">Cycle</option>
+              <option value="walk" data-i18n="c_walk">Walk</option>
+              <option value="work_from_home" data-i18n="c_wfh">Work from home</option>
+            </select>
+          </label>
+          <label class="field"><span data-i18n="distance">Distance, one way</span>
+            <span class="unit"><input name="commute_km" type="number" min="0" max="200" step="0.5" value="10" inputmode="decimal"><em>km</em></span>
+          </label>
+        </div>
+        <div class="toggles">
+          <label class="switch"><input type="checkbox" name="has_purifier" role="switch"><span data-i18n="purifier">Air purifier at home</span></label>
+          <label class="switch"><input type="checkbox" name="budget_low" role="switch" checked><span data-i18n="budget">Low-cost options first</span></label>
+          <label class="switch"><input type="checkbox" name="simple_language" role="switch"><span data-i18n="simple">Simple language</span></label>
+        </div>
+        <label class="field"><span data-i18n="answerLang">Answer in</span>
           <select name="language">
             <option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option>
             <option value="ta">தமிழ்</option><option value="mr">मराठी</option><option value="ur">اردو</option>
             <option value="es">Español</option><option value="zh">中文</option>
           </select>
         </label>
+        <label class="field"><span data-i18n="notes">Notes (optional)</span>
+          <textarea name="notes" maxlength="300" rows="2" placeholder="e.g. Son plays cricket after school" data-i18n-placeholder="notesPh"></textarea>
+        </label>
+      </section>
+
+      <p id="form-error" class="error" role="alert"></p>
+      <div class="run-row">
+        <button type="submit" id="run-btn" class="btn btn-primary">
+          <span class="spinner" aria-hidden="true"></span><span data-i18n="run">Generate plan</span>
+        </button>
+        <button type="button" id="stop-btn" class="btn btn-stop" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+          <span data-i18n="stop">Stop</span>
+        </button>
       </div>
-      <div class="chips">
-        <label><input type="checkbox" name="has_purifier"> <span data-i18n="purifier">I own an air purifier</span></label>
-        <label><input type="checkbox" name="budget_low" checked> <span data-i18n="budget">Tight budget</span></label>
-        <label><input type="checkbox" name="simple_language"> <span data-i18n="simple">Simple language</span></label>
+      <label class="switch guardian"><input type="checkbox" id="guardian" role="switch"><span data-i18n="guardian">Re-check hourly and alert me if air worsens</span></label>
+    </form>
+  </aside>
+
+  <section class="content" aria-live="polite" aria-busy="false" id="content">
+    <div id="empty" class="empty glass">
+      <h2 data-i18n="emptyTitle">Plan your day around the air</h2>
+      <p class="sub" data-i18n="emptySub">SmogShield reads live pollution and weather for your area, works out who in your home is most at risk, and ranks the actions that cut exposure the most.</p>
+      <ol class="how">
+        <li><b>1</b><span data-i18n="how1">Reads current air quality and the 48-hour forecast</span></li>
+        <li><b>2</b><span data-i18n="how2">Checks whether the weather is trapping pollution</span></li>
+        <li><b>3</b><span data-i18n="how3">Ranks actions by health benefit and emissions saved</span></li>
+      </ol>
+    </div>
+
+    <div id="loading" class="loading" hidden>
+      <div class="glass card"><div class="sk w40"></div><div class="sk w90"></div><div class="sk w70"></div></div>
+      <div class="tiles"><div class="glass tile sk-tile"></div><div class="glass tile sk-tile"></div><div class="glass tile sk-tile"></div><div class="glass tile sk-tile"></div></div>
+      <p class="sub center" id="loading-text"></p>
+    </div>
+
+    <div id="results" hidden>
+      <div id="emergency" class="alert alert-danger" role="alert" hidden></div>
+      <p id="run-message" class="alert" role="status" hidden></p>
+
+      <div class="tiles">
+        <article class="glass tile reveal">
+          <h3 class="label" data-i18n="airNow">Air quality</h3>
+          <p class="metric"><span id="aqi-value">–</span><small>US AQI</small></p>
+          <p id="aqi-label" class="band"></p>
+        </article>
+        <article class="glass tile reveal">
+          <h3 class="label" data-i18n="cigTitle">Cigarette equivalent</h3>
+          <p class="metric"><span id="cig-value">–</span><small data-i18n="perDay">per day</small></p>
+          <p class="hint" id="who-value"></p>
+        </article>
+        <article class="glass tile reveal">
+          <h3 class="label" data-i18n="trapTitle">Smog trap</h3>
+          <p class="metric"><span id="trap-value">–</span><small>/ 100</small></p>
+          <div class="bar" aria-hidden="true"><i id="trap-bar"></i></div>
+        </article>
+        <article class="glass tile reveal">
+          <h3 class="label" data-i18n="riskTitle">Household risk</h3>
+          <p class="metric"><span id="risk-value">–</span></p>
+          <p class="hint" id="risk-who"></p>
+        </article>
       </div>
-      <label><span data-i18n="notes">Anything else? (optional)</span>
-        <textarea name="notes" maxlength="300" rows="2" placeholder="e.g. my son plays cricket after school"></textarea>
-      </label>
-    </fieldset>
 
-    <div class="actions-row">
-      <button type="submit" id="run-btn" class="primary" data-i18n="run">Run my clean-air agent</button>
-      <button type="button" id="stop-btn" class="danger" disabled data-i18n="stop">■ Stop agent</button>
-      <label class="guardian"><input type="checkbox" id="guardian"> <span data-i18n="guardian">Guardian mode: re-check every hour and alert me if air worsens</span></label>
+      <article class="glass card reveal">
+        <header class="card-head">
+          <h3 data-i18n="agentSays">Summary</h3>
+          <span class="meta" id="place-meta"></span>
+        </header>
+        <p id="narrative" class="narrative"></p>
+        <p class="hint" id="trap-text"></p>
+      </article>
+
+      <article class="glass card reveal">
+        <header class="card-head">
+          <h3 data-i18n="windowsTitle">Next 24 hours</h3>
+          <span class="meta" id="chart-readout" aria-live="off"></span>
+        </header>
+        <ul id="windows-list" class="windows"></ul>
+        <div class="chart">
+          <div id="timeline" class="timeline" role="img"></div>
+          <div id="timeline-axis" class="axis" aria-hidden="true"></div>
+        </div>
+        <div class="legend" aria-hidden="true">
+          <span><i class="lg-best"></i><span data-i18n="lgBest">Cleanest</span></span>
+          <span><i class="lg-worst"></i><span data-i18n="lgWorst">Worst</span></span>
+          <span>PM2.5 µg/m³</span>
+        </div>
+      </article>
+
+      <article class="glass card reveal">
+        <header class="card-head">
+          <h3 data-i18n="actionsTitle">Recommended actions</h3>
+          <span class="meta" data-i18n="pledgeHelp">Select the ones you'll do today</span>
+        </header>
+        <div class="commit" id="impact-banner" aria-live="polite"></div>
+        <ol id="actions" class="actions"></ol>
+      </article>
+
+      <div class="duo">
+        <article class="glass card reveal">
+          <h3 data-i18n="mythsTitle">Common misconceptions</h3>
+          <dl id="myths" class="myths"></dl>
+        </article>
+        <article class="glass card reveal">
+          <h3 data-i18n="careTitle">Get medical help if</h3>
+          <ul id="care-signs" class="signs"></ul>
+        </article>
+      </div>
+
+      <details class="glass card trace reveal">
+        <summary><span data-i18n="traceTitle">Agent activity log</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></summary>
+        <ol id="trace"></ol>
+      </details>
     </div>
-    <p id="form-error" class="error" role="alert"></p>
-  </form>
-
-  <p id="progress" class="progress" aria-live="polite"></p>
-
-  <section id="results" hidden aria-labelledby="results-title">
-    <h2 id="results-title" data-i18n="yourPlan">2. Your plan for today</h2>
-    <div id="emergency" class="emergency" role="alert" hidden></div>
-    <p id="run-message" class="notice" role="status" hidden></p>
-
-    <div class="stats">
-      <article class="card stat" id="aqi-card">
-        <h3 data-i18n="airNow">Air right now</h3>
-        <p class="big" id="aqi-value">–</p>
-        <p id="aqi-label" class="band"></p>
-        <p class="muted" id="pollutants"></p>
-      </article>
-      <article class="card stat">
-        <h3 data-i18n="cigTitle">Like smoking…</h3>
-        <p class="big" id="cig-value">–</p>
-        <div id="cig-icons" class="cigs" aria-hidden="true"></div>
-        <p class="muted" id="who-value"></p>
-      </article>
-      <article class="card stat">
-        <h3 data-i18n="trapTitle">Smog-trap index</h3>
-        <p class="big" id="trap-value">–</p>
-        <meter id="trap-meter" min="0" max="100" low="20" high="50" optimum="0" value="0" aria-labelledby="trap-value"></meter>
-        <p class="muted" id="trap-text"></p>
-      </article>
-      <article class="card stat">
-        <h3 data-i18n="riskTitle">Household risk</h3>
-        <p class="big" id="risk-value">–</p>
-        <p class="muted" id="risk-who"></p>
-      </article>
-    </div>
-
-    <article class="card">
-      <h3 data-i18n="agentSays">What your agent says</h3>
-      <p id="narrative" class="narrative"></p>
-    </article>
-
-    <article class="card">
-      <h3 data-i18n="windowsTitle">Clean-air windows (next 24 h)</h3>
-      <p class="muted" data-i18n="windowsHelp">Air out the house and go outside during the green windows. Avoid the red one.</p>
-      <ul id="windows-list" class="windows"></ul>
-      <div id="timeline" class="timeline" role="img"></div>
-    </article>
-
-    <article class="card">
-      <div class="impact-banner" id="impact-banner" aria-live="polite"></div>
-      <h3 data-i18n="actionsTitle">Your actions and their impact</h3>
-      <p class="muted" data-i18n="pledgeHelp">Tick what you'll do today. Your impact tally updates and is saved on this device only.</p>
-      <ol id="actions" class="actions"></ol>
-    </article>
-
-    <div class="two-col">
-      <article class="card">
-        <h3 data-i18n="mythsTitle">Myth vs fact</h3>
-        <dl id="myths" class="myths"></dl>
-      </article>
-      <article class="card">
-        <h3 data-i18n="careTitle">See a doctor urgently if</h3>
-        <ul id="care-signs"></ul>
-      </article>
-    </div>
-
-    <details class="card trace">
-      <summary data-i18n="traceTitle">How the agent decided (transparent trace)</summary>
-      <ol id="trace"></ol>
-    </details>
   </section>
 </main>
 
 <footer class="footer">
-  <p data-i18n="footer">Data: Open-Meteo (CAMS) air quality and weather. SmogShield gives general wellbeing advice, not medical advice.</p>
+  <p data-i18n="footer">Air data from Open-Meteo (Copernicus CAMS). General guidance, not medical advice.</p>
 </footer>
 </body>
 </html>

@@ -100,7 +100,8 @@ def plan_actions(profile: Profile, pm24: float, best_pm: float | None, worst_pm:
             "diy_purifier", "indoor", "Build a DIY box-fan air purifier (Corsi-Rosenthal style)",
             "Tape a MERV-13 / HEPA-grade filter to the back of a box or pedestal fan (intake side), "
             "or build a cube of 4 filters with the fan on top. Run it in the bedroom.",
-            f"Cuts bedroom PM2.5 by roughly 40–60% at a fraction of a branded purifier's cost — big win for {who}.",
+            f"Cuts bedroom PM2.5 by roughly 40–60% for a fraction of a purifier's price, "
+            f"in the room where {who} spends the most hours.",
             priority=8.5 + level, exposure_cut_pct=45,
             cost="₹1,500–4,000 / $25–60" if profile.budget_low else "₹3,000–6,000 / $40–80",
             **_dose_fields(dose)))
@@ -124,7 +125,7 @@ def plan_actions(profile: Profile, pm24: float, best_pm: float | None, worst_pm:
         "indoor_sources", "indoor", "Cut indoor smoke sources",
         "Skip incense, mosquito coils, candles and indoor smoking; use a lid and the chimney/exhaust "
         "fan while frying; mop with a damp cloth instead of sweeping.",
-        "A single incense stick or coil can push room PM2.5 above outdoor levels — you control this one fully.",
+        "A single incense stick or mosquito coil can raise room PM2.5 above outdoor levels.",
         priority=6.5 + level / 2, exposure_cut_pct=20,
         **_dose_fields(15 * BREATH_LIGHT * 4)))
 
