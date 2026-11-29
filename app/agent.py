@@ -372,7 +372,9 @@ class SmogAgent:
 
         if status not in ("cancelled", "killed", "data_unavailable"):
             await self._complete(state)
-        if not narrative:
+        if not narrative and status in ("cancelled", "killed"):
+            narrative = message
+        elif not narrative:
             narrative = fallback_narrative(state)
         return self._result(state, status, message, narrative)
 

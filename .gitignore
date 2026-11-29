@@ -20,3 +20,7 @@ venv/
 .claude/
 Thumbs.db
 .DS_Store
+
+# Demo recordings (kept out of the repo to stay small)
+*.mp4
+*.webm

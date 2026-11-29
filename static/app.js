@@ -237,6 +237,7 @@
 
     renderAir(data.air);
     renderRisk(data.risk);
+    renderCareSigns(data.risk);
     $("#narrative").textContent = data.narrative || "";
     $("#place-meta").textContent = state.place
       ? `${state.place.name} · ${new Date().toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit" })}`
@@ -246,6 +247,14 @@
     renderActions();
     renderMyths(data.myths || []);
     $("#trace").replaceChildren(...(data.trace || []).map((s) => el("li", {}, [el("span", { text: s.kind }), s.detail])));
+    // Only show sections this run actually produced (emergency / stopped runs are partial).
+    const emergencyRun = data.status === "emergency";
+    $("#results .tiles").hidden = emergencyRun || !data.air;
+    $("#windows-card").hidden = emergencyRun || !data.windows;
+    $("#actions-card").hidden = emergencyRun || !state.actions.length;
+    $("#results .duo").hidden = !data.risk && !emergencyRun;
+    $("#myths-card").hidden = emergencyRun;
+    $("#summary-card").hidden = emergencyRun;
     replayReveal();
     if (matchMedia("(max-width: 880px)").matches) $("#content").scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth" });
   }
@@ -281,6 +290,15 @@
     $("#care-signs").replaceChildren(...risk.seek_care_signs.map((s) => el("li", { text: s })));
   }
 
+  const CARE_SIGNS = [
+    "Breathlessness or wheezing that does not settle with rest or usual inhaler",
+    "Chest pain or tightness, palpitations",
+    "Bluish lips, confusion or unusual drowsiness",
+  ];
+  function renderCareSigns(risk) {
+    if (!risk) $("#care-signs").replaceChildren(...CARE_SIGNS.map((s) => el("li", { text: s })));
+  }
+
   function renderWindows(w) {
     const list = $("#windows-list");
     const tl = $("#timeline");
@@ -288,7 +306,8 @@
     list.replaceChildren(); tl.replaceChildren(); axis.replaceChildren();
     tl.classList.remove("drawn");
     $("#chart-readout").textContent = "";
-    if (!w || !w.timeline || !w.timeline.length) {
+    if (!w) return;
+    if (!w.timeline || !w.timeline.length) {
       list.append(el("li", { text: "Air is clean through the day, so there's no need to time-shift activities." }));
       return;
     }
