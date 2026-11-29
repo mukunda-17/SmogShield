@@ -125,7 +125,7 @@ ruff check .
 pytest --cov
 ```
 
-64 tests, **~97% coverage**, all offline (upstream APIs and the LLM are mocked with `httpx.MockTransport` and
+66 tests, **~97% coverage**, all offline (upstream APIs and the LLM are mocked with `httpx.MockTransport` and
 scripted fakes). They cover:
 
 - **Science:** AQI bands, cigarette maths, smog-trap index, non-overlapping clean windows, risk escalation for sensitive members

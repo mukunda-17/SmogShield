@@ -1,4 +1,4 @@
-﻿"""Application settings loaded from environment variables (and an optional .env file)."""
+"""Application settings loaded from environment variables (and an optional .env file)."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def _int(value: str | None, default: int, low: int, high: int) -> int:
 @dataclass(frozen=True)
 class Settings:
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.1-flash-lite"
+    gemini_model: str = "gemini-3.5-flash-lite"
     agent_enabled: bool = True
     agent_max_steps: int = 6
     agent_timeout_seconds: int = 30
@@ -54,7 +54,7 @@ class Settings:
         env = os.environ
         return cls(
             gemini_api_key=env.get("GEMINI_API_KEY") or env.get("GEMINI_KEY", ""),
-            gemini_model=env.get("GEMINI_MODEL", "gemini-3.1-flash-lite"),
+            gemini_model=env.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
             agent_enabled=_bool(env.get("AGENT_ENABLED"), True),
             agent_max_steps=_int(env.get("AGENT_MAX_STEPS"), 6, 1, 12),
             agent_timeout_seconds=_int(env.get("AGENT_TIMEOUT_SECONDS"), 30, 5, 60),
