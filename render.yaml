@@ -1,0 +1,14 @@
+# One-click deploy on Render's free tier: https://render.com/deploy?repo=https://github.com/mukunda-17/SmogShield
+services:
+  - type: web
+    name: smogshield
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false            # entered by you in the Render dashboard, never stored in the repo
+      - key: ADMIN_TOKEN
+        generateValue: true    # random operator token for the kill-switch endpoint
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"             # trust Render's proxy so rate limiting sees each visitor's real IP

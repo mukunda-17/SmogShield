@@ -166,6 +166,10 @@ docker build -t smogshield . && docker run -p 8080:8080 --env-file .env smogshie
 gcloud run deploy smogshield --source . --set-env-vars GEMINI_API_KEY=...,ADMIN_TOKEN=...
 ```
 
+**Free hosting (Render)**: [Deploy to Render](https://render.com/deploy?repo=https://github.com/mukunda-17/SmogShield)
+uses [`render.yaml`](render.yaml); paste your `GEMINI_API_KEY` when prompted. Without a key the agent
+runs on the rule-based policy. Free instances sleep after 15 idle minutes, so the first visit can take ~50 s.
+
 **Kill switch (operator)**
 
 ```bash
